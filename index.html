@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#FAF5EC">
+<title>Asır — Tarih Bilgi Yarışması & Keşif</title>
+<style>
+  :root {
+    --bg: #FAF5EC;
+    --bg-grad: radial-gradient(circle at top center, #FFFDF8 0%, #EFE5D3 100%);
+    --card: #FFFFFF;
+    --card-2: #F5EEE2;
+    --border: #E2D5C0;
+    --text: #1F1A17;
+    --muted: #6E6259;
+    --accent: #7F1D1D;
+    --burgundy: #7F1D1D;      /* Royal Museum Burgundy */
+    --accent-2: #991B1B;
+    --gold: #B45309;
+    --gold-bright: #D97706;
+    --ok: #15803D;
+    --bad: #B91C1C;
+    --shadow: 0 10px 26px rgba(31,26,23,0.08);
+    --shadow-sm: 0 3px 10px rgba(31,26,23,0.06);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg-grad); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+  }
+
+  /* Animated Splash */
+  #splash {
+    position: fixed; inset: 0; z-index: 200;
+    background: radial-gradient(circle at center, #7F1D1D 0%, #450A0A 100%);
+    color: #FAF5EC;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+    transition: opacity 0.4s ease, transform 0.4s ease; cursor: pointer;
+  }
+  #splash.hide { opacity: 0; transform: scale(1.04); pointer-events: none; }
+  .sp-icon {
+    width: 82px; height: 82px; border-radius: 24px;
+    background: rgba(255,255,255,0.08); border: 2px solid rgba(251,191,36,0.55);
+    display: flex; align-items: center; justify-content: center;
+    font-family: Georgia, serif; font-size: 40px; font-weight: 900; color: #FBBF24;
+    box-shadow: 0 16px 38px rgba(0,0,0,0.4);
+    animation: popIn 0.6s cubic-bezier(0.34,1.56,0.64,1) both;
+  }
+  .sp-bar { width: 130px; height: 4px; border-radius: 99px; background: rgba(255,255,255,0.18); overflow: hidden; margin-top: 8px; }
+  .sp-bar > div { height: 100%; background: linear-gradient(90deg, #FBBF24, #FDE68A); width: 0%; animation: loadBar 1.35s ease forwards; }
+  @keyframes popIn { 0%{transform:scale(0.6);opacity:0} 100%{transform:scale(1);opacity:1} }
+  @keyframes loadBar { to { width: 100%; } }
+
+  #app {
+    display: flex; flex-direction: column; height: 100vh; height: 100dvh;
+    max-width: 520px; margin: 0 auto;
+    padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px 9px; border-bottom: 1px solid var(--border);
+    background: rgba(250,245,236,0.85); backdrop-filter: blur(10px); flex-shrink: 0;
+  }
+  .brand { display: flex; align-items: center; gap: 9px; cursor: pointer; }
+  .brand-mark {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: linear-gradient(135deg, #7F1D1D, #450A0A);
+    color: #FBBF24; font-family: Georgia, serif; font-weight: 900; font-size: 20px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 12px rgba(127,29,29,0.28);
+  }
+  .brand-title { font-family: Georgia, serif; font-weight: 900; font-size: 19px; letter-spacing: 0.3px; }
+  .brand-sub { font-size: 9.5px; color: var(--muted); font-weight: 700; margin-top: -2px; }
+  .pill {
+    background: var(--card); border: 1.5px solid var(--border);
+    border-radius: 999px; padding: 5px 10px; font-size: 12px; font-weight: 800;
+    box-shadow: var(--shadow-sm); display: inline-flex; align-items: center; gap: 4px;
+  }
+  .pill.gold { color: var(--gold); border-color: rgba(217,119,6,0.35); }
+  .pill.streak { color: var(--accent); border-color: rgba(127,29,29,0.28); }
+
+  main { flex: 1; overflow-y: auto; display: flex; flex-direction: column; min-height: 0; }
+  .view { display: none; flex: 1; flex-direction: column; padding: 13px 14px; min-height: 0; }
+  .view.active { display: flex; }
+
+  /* Home */
+  .hero {
+    background: linear-gradient(135deg, #7F1D1D 0%, #450A0A 100%);
+    color: #FAF5EC; border-radius: 22px; padding: 18px 18px 16px;
+    margin-bottom: 12px; cursor: pointer; position: relative; overflow: hidden;
+    box-shadow: 0 14px 30px rgba(127,29,29,0.26);
+  }
+  .hero::after {
+    content: ""; position: absolute; right: -28px; top: -28px;
+    width: 130px; height: 130px; border-radius: 50%;
+    border: 18px solid rgba(251,191,36,0.12);
+  }
+  .hero-tag {
+    display: inline-block; font-size: 10px; font-weight: 800; letter-spacing: 0.7px;
+    text-transform: uppercase; background: rgba(251,191,36,0.2); color: #FDE68A;
+    padding: 3px 9px; border-radius: 999px; margin-bottom: 8px;
+  }
+  .hero h1 { font-family: Georgia, serif; font-size: 22px; margin: 0 0 4px; }
+  .hero p { font-size: 12px; opacity: 0.9; margin: 0 0 12px; line-height: 1.4; }
+  .hero-cta {
+    display: inline-block; background: #FBBF24; color: #3B0A0A;
+    font-weight: 900; font-size: 12.5px; padding: 8px 16px; border-radius: 11px;
+  }
+
+  .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .mode-card {
+    background: var(--card); border: 1.5px solid var(--border);
+    border-radius: 18px; padding: 13px; cursor: pointer;
+    box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 5px;
+  }
+  .mode-card:active { transform: scale(0.97); }
+  .mode-card.full { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 12px; }
+  .mode-badge {
+    width: 38px; height: 38px; border-radius: 11px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 900; font-size: 15px; font-family: Georgia, serif;
+  }
+  .mode-card h3 { margin: 0; font-size: 14px; font-weight: 900; }
+  .mode-card p { margin: 0; font-size: 11px; color: var(--muted); line-height: 1.35; }
+
+  .era-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; scrollbar-width: none; }
+  .era-row::-webkit-scrollbar { display: none; }
+  .era-chip {
+    flex: 0 0 auto; background: var(--card); border: 1.5px solid var(--border);
+    color: var(--text); border-radius: 999px; padding: 6px 12px;
+    font-size: 11.5px; font-weight: 800; cursor: pointer;
+  }
+  .era-chip.active { background: var(--accent); border-color: var(--accent); color: #FAF5EC; }
+
+  /* Quiz UI */
+  .q-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .timer-bg { height: 7px; background: var(--card-2); border: 1px solid var(--border); border-radius: 99px; overflow: hidden; margin-bottom: 10px; }
+  .timer-fill { height: 100%; background: linear-gradient(90deg, #15803D, #D97706, #B91C1C); width: 100%; transition: width 0.2s linear; }
+  .q-card {
+    background: var(--card); border: 1.5px solid var(--border);
+    border-radius: 20px; padding: 18px 16px; box-shadow: var(--shadow);
+    margin-bottom: 12px;
+  }
+  .q-era { font-size: 10.5px; font-weight: 800; color: var(--gold); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 6px; }
+  .q-text { font-family: Georgia, serif; font-size: 18px; font-weight: 700; line-height: 1.38; margin: 0; }
+  .opt-list { display: flex; flex-direction: column; gap: 8px; }
+  .opt-btn {
+    width: 100%; text-align: left; padding: 13px 14px;
+    border-radius: 14px; border: 1.5px solid var(--border);
+    background: var(--card); color: var(--text);
+    font-size: 13.5px; font-weight: 700; cursor: pointer;
+    box-shadow: var(--shadow-sm); transition: transform 0.1s ease;
+  }
+  .opt-btn:active { transform: scale(0.98); }
+  .opt-btn.correct { background: #DCFCE7; border-color: var(--ok); color: #14532D; }
+  .opt-btn.wrong { background: #FEE2E2; border-color: var(--bad); color: #7F1D1D; }
+  .opt-btn:disabled { cursor: default; opacity: 0.85; }
+
+  .fact-box {
+    display: none; background: #FFFBEB; border: 1.5px solid #F59E0B;
+    border-radius: 16px; padding: 12px 14px; margin-top: 12px;
+    font-size: 12.5px; line-height: 1.45; color: #451A03;
+  }
+  .fact-box.show { display: block; }
+  .fact-box b { color: #92400E; }
+
+  .big-btn {
+    width: 100%; border: none; border-radius: 13px; padding: 12px 15px;
+    font-size: 13.5px; font-weight: 900; cursor: pointer;
+    background: linear-gradient(135deg, #7F1D1D, #581C1C); color: #FAF5EC;
+    box-shadow: 0 6px 16px rgba(127,29,29,0.24);
+  }
+  .big-btn.sec { background: var(--card); color: var(--text); border: 1.5px solid var(--border); box-shadow: var(--shadow-sm); }
+  .big-btn:active { transform: scale(0.98); }
+
+  /* Timeline Duel */
+  .tl-card {
+    background: var(--card); border: 2px solid var(--border);
+    border-radius: 18px; padding: 18px 14px; cursor: pointer;
+    box-shadow: var(--shadow); text-align: center; margin-bottom: 10px;
+  }
+  .tl-card.correct { border-color: var(--ok); background: #DCFCE7; }
+  .tl-card.wrong { border-color: var(--bad); background: #FEE2E2; }
+  .tl-title { font-family: Georgia, serif; font-size: 16px; font-weight: 800; margin-bottom: 6px; }
+  .tl-year { font-size: 20px; font-weight: 900; color: var(--accent); display: none; }
+  .tl-card.revealed .tl-year { display: block; }
+
+  /* Explore Encyclopedia Cards */
+  .search-input {
+    width: 100%; padding: 10px 13px; border-radius: 12px;
+    border: 1.5px solid var(--border); background: var(--card);
+    color: var(--text); font-size: 13px; font-weight: 700; outline: none;
+    margin-bottom: 8px;
+  }
+  .search-input:focus { border-color: var(--accent); }
+  .hist-card {
+    background: var(--card); border: 1.5px solid var(--border);
+    border-radius: 16px; padding: 12px 14px; margin-bottom: 9px;
+    box-shadow: var(--shadow-sm);
+  }
+  .hist-card .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .yr-badge {
+    background: #FEF3C7; color: #92400E; font-weight: 900; font-size: 11.5px;
+    padding: 2px 8px; border-radius: 999px;
+  }
+  .hist-card h4 { font-family: Georgia, serif; margin: 0 0 4px; font-size: 15px; }
+  .hist-card p { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.42; }
+
+  /* Rank / Certificate */
+  .cert-card {
+    background: linear-gradient(135deg, #FFFDF7, #F6EEDB);
+    border: 2px solid #D97706; border-radius: 18px; padding: 16px;
+    text-align: center; box-shadow: var(--shadow); margin-bottom: 12px;
+  }
+  .cert-rank { font-family: Georgia, serif; font-size: 22px; font-weight: 900; color: var(--accent); margin: 4px 0; }
+  .lg-row {
+    display: flex; justify-content: space-between; align-items: center;
+    background: var(--card); border: 1.5px solid var(--border);
+    border-radius: 12px; padding: 9px 12px; margin-bottom: 6px; font-size: 12.5px;
+  }
+  .lg-row.me { border-color: var(--accent); background: rgba(127,29,29,0.08); font-weight: 900; }
+
+  nav {
+    display: grid; grid-template-columns: repeat(5, 1fr);
+    background: var(--card); border-top: 1px solid var(--border);
+    padding: 6px 4px; flex-shrink: 0;
+  }
+  .tab-btn {
+    border: none; background: transparent; color: var(--muted);
+    padding: 7px 2px; border-radius: 10px; font-size: 10.5px; font-weight: 800; cursor: pointer;
+  }
+  .tab-btn.active { color: var(--accent); background: rgba(127,29,29,0.09); }
+
+  #toast {
+    position: fixed; top: 62px; left: 50%; transform: translateX(-50%) translateY(-10px);
+    background: #1F1A17; color: #FAF5EC; padding: 8px 15px; border-radius: 999px;
+    font-size: 12px; font-weight: 800; opacity: 0; pointer-events: none; z-index: 90;
+    transition: all 0.2s ease;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .exp-tabs { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-bottom:10px; }
+    .exp-tab { border:1px solid rgba(127,29,29,0.2); background:#fffaf2; color:var(--muted); border-radius:10px; padding:7px 4px; font-size:11.5px; font-weight:800; cursor:pointer; }
+    .exp-tab.active { background:var(--burgundy); color:#fff8eb; border-color:var(--burgundy); }
+    .wiki-card { background:#fffcf6; border:1px solid rgba(127,29,29,0.16); border-radius:13px; padding:11px; margin-bottom:9px; display:flex; gap:10px; cursor:pointer; align-items:flex-start; }
+    .wiki-card:active { transform:scale(0.99); }
+    .wiki-thumb { width:56px; height:56px; border-radius:9px; object-fit:cover; background:rgba(127,29,29,0.08); flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:20px; }
+    .wiki-card h4 { margin:0 0 3px; font-size:13.5px; color:var(--burgundy); }
+    .wiki-card p { margin:0; font-size:11.8px; color:var(--muted); line-height:1.38; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+    .wiki-badge { display:inline-block; font-size:9.5px; font-weight:900; padding:2px 6px; border-radius:99px; background:rgba(180,83,9,0.13); color:#92400e; margin-bottom:4px; }
+    #wiki-modal { position:fixed; inset:0; background:rgba(30,14,10,0.62); z-index:90; display:none; align-items:flex-end; justify-content:center; padding:12px; }
+    #wiki-modal.open { display:flex; }
+    .wm-sheet { width:100%; max-width:460px; max-height:86vh; background:#fdf6e9; border:2px solid var(--gold); border-radius:20px 20px 14px 14px; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 18px 40px rgba(0,0,0,0.35); }
+    .wm-head { display:flex; justify-content:space-between; align-items:center; padding:12px 14px; background:var(--burgundy); color:#fff8eb; }
+    .wm-head h3 { margin:0; font-size:14.5px; font-family:Georgia,serif; }
+    .wm-close { background:rgba(255,255,255,0.18); border:0; color:#fff; width:28px; height:28px; border-radius:50%; font-weight:900; cursor:pointer; }
+    .wm-body { padding:14px; overflow-y:auto; font-size:13.2px; line-height:1.58; color:#2f221c; }
+    .wm-body img { width:100%; max-height:200px; object-fit:cover; border-radius:12px; margin-bottom:10px; border:1px solid rgba(127,29,29,0.16); }
+    .wm-link { display:block; text-align:center; background:var(--burgundy); color:#fff8eb; text-decoration:none; font-weight:800; font-size:12.5px; padding:11px; border-radius:11px; margin-top:12px; }
+    .wiki-btn { width:100%; border:1px dashed var(--gold); background:rgba(217,119,6,0.08); color:#78350f; border-radius:11px; padding:9px; font-size:12px; font-weight:800; cursor:pointer; margin-bottom:8px; }
+    .wiki-status { text-align:center; font-size:12px; color:var(--muted); padding:10px 8px; }
+
+  
+    .tts-btn { display:inline-flex; align-items:center; gap:6px; border:1px solid rgba(127,29,29,0.22); background:#fff6e5; color:var(--burgundy); border-radius:99px; padding:7px 12px; font-size:12px; font-weight:800; cursor:pointer; margin-bottom:10px; }
+    .tts-btn.speaking { background:var(--burgundy); color:#fff8eb; border-color:var(--burgundy); }
+    .daily-card { background:linear-gradient(135deg,#fff8eb,#f7ead3); border:1.5px solid var(--gold); border-radius:15px; padding:12px 13px; margin-bottom:10px; display:flex; align-items:center; gap:11px; cursor:pointer; }
+    .daily-card:active { transform:scale(0.99); }
+    .daily-badge { width:40px; height:40px; border-radius:12px; background:var(--burgundy); color:#fde68a; display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:900; flex-shrink:0; }
+    .clue-box { background:#fffcf6; border-left:4px solid var(--gold); border-radius:10px; padding:10px 12px; margin-bottom:8px; font-size:13px; line-height:1.45; color:#2f221c; }
+    .clue-box.locked { opacity:0.55; border-left-color:#cbd5e1; background:#f8f3ea; font-style:italic; }
+    .cert-name-in { width:100%; max-width:220px; border:1px solid rgba(127,29,29,0.25); background:#fffaf2; border-radius:9px; padding:7px 10px; text-align:center; font-weight:800; font-size:12.5px; color:var(--burgundy); margin:0 auto 8px; display:block; }
+    #cert-canvas { width:100%; border-radius:12px; border:1px solid rgba(127,29,29,0.2); margin:10px 0 8px; display:none; }
+
+  
+    .wm-sheet { height:88vh; max-height:88vh; }
+    .wm-body { flex:1; user-select:text; -webkit-user-select:text; }
+    .wm-intro { font-size:13.4px; line-height:1.62; color:#2b211c; margin:0 0 12px; white-space:pre-line; }
+    .wm-sec { border:1px solid rgba(127,29,29,0.16); background:#fffcf6; border-radius:12px; margin-bottom:8px; overflow:hidden; }
+    .wm-sec summary { padding:10px 12px; font-weight:800; font-size:13px; color:#7F1D1D; cursor:pointer; list-style:none; display:flex; justify-content:space-between; align-items:center; background:#faf0de; }
+    .wm-sec summary::-webkit-details-marker { display:none; }
+    .wm-sec summary::after { content:"＋"; font-weight:900; color:#B45309; }
+    .wm-sec[open] summary::after { content:"－"; }
+    .wm-sec-body { padding:10px 12px; font-size:12.8px; line-height:1.6; color:#2f221c; white-space:pre-line; user-select:text; -webkit-user-select:text; }
+    .wm-subhead { font-weight:800; color:#7F1D1D; margin:10px 0 4px; font-size:12.6px; }
+    .wm-head { background:#7F1D1D !important; color:#fff8eb !important; flex-shrink:0; }
+    .wm-link { background:#7F1D1D !important; color:#fff8eb !important; }
+    .wm-toc-note { font-size:11px; font-weight:800; color:#92400e; text-transform:uppercase; letter-spacing:0.7px; margin:10px 0 6px; }
+
+  </style>
+</head>
+<body>
+<div id="splash">
+  <div class="sp-icon">A</div>
+  <h1 style="font-family:Georgia,serif;font-size:32px;margin:0;">Asır</h1>
+  <p style="font-size:11.5px;letter-spacing:1.6px;text-transform:uppercase;opacity:0.78;margin:-4px 0 0;">Tarih Bilgi Yarışması & Keşif</p>
+  <div class="sp-bar"><div></div></div>
+</div>
+
+<div id="app">
+  <header>
+    <div class="brand" id="go-home">
+      <div class="brand-mark">A</div>
+      <div>
+        <div class="brand-title">Asır</div>
+        <div class="brand-sub">Tarih Yarışması & Arşiv</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:6px;">
+      <div class="pill streak" id="hdr-streak">0 seri</div>
+      <div class="pill gold" id="hdr-pts">0 P</div>
+    </div>
+  </header>
+
+  <main>
+    <!-- HOME -->
+    <section class="view active" id="view-home">
+      <div class="hero" id="start-quiz-hero">
+        <div class="hero-tag">Yeni Nesil Tarih Yarışması</div>
+        <h1>Tarihi Yarışarak Keşfet</h1>
+        <p>Doğru Türkçeyle Osmanlı, Selçuklu, Cumhuriyet, Dünya Tarihi ve Antik Çağ soruları — her cevaptan sonra açıklayıcı tarih notuyla.</p>
+        <div class="hero-cta">Yarışmaya Başla →</div>
+      </div>
+
+      <div class="daily-card" id="go-daily">
+        <div class="daily-badge">?</div>
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:10px;font-weight:900;letter-spacing:0.8px;text-transform:uppercase;color:#92400e;">Günün Özel Sorusu</div>
+          <div style="font-size:14px;font-weight:900;color:var(--burgundy);" id="daily-home-title">3 İpucu Oyunu</div>
+          <div style="font-size:11.5px;color:var(--muted);" id="daily-home-sub">Ne kadar az ipucu, o kadar yüksek puan (+50 P).</div>
+        </div>
+        <span style="font-weight:900;color:var(--burgundy);font-size:16px;">→</span>
+      </div>
+
+      <div class="mode-grid">
+        <div class="mode-card" id="go-tf">
+          <div class="mode-badge" style="background:#FEE2E2;color:#991B1B;">D/Y</div>
+          <h3>Doğru / Yanlış</h3>
+          <p>Hızlı karar ver, seri puanını katla.</p>
+        </div>
+        <div class="mode-card" id="go-tl">
+          <div class="mode-badge" style="background:#FEF3C7;color:#92400E;">⇄</div>
+          <h3>Hangisi Önce?</h3>
+          <p>İki olaydan daha eski olanı seç.</p>
+        </div>
+        <div class="mode-card full" id="go-explore">
+          <div class="mode-badge" style="background:#E0E7FF;color:#3730A3;">§</div>
+          <div style="flex:1;">
+            <h3>Tarih Arşivi (Keşfet & Araştır)</h3>
+            <p>İstediğin dönemi seç, arama yap ve kısa tarih kartlarını özgürce oku.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="cert-card" style="padding:12px 14px;">
+        <div style="font-size:10px;font-weight:800;color:var(--gold);letter-spacing:0.8px;text-transform:uppercase;">Mevcut Rütben</div>
+        <div class="cert-rank" id="home-rank">Çırak Tarihçi</div>
+        <div style="font-size:11.5px;color:var(--muted);" id="home-stats">0 doğru cevap • En iyi seri: 0</div>
+      </div>
+    </section>
+
+    <!-- CLASSIC QUIZ -->
+    <section class="view" id="view-quiz">
+      <div class="era-row" id="quiz-eras"></div>
+      <div class="q-top">
+        <span class="pill" id="q-counter">Soru 1</span>
+        <button class="pill gold" id="btn-5050" style="cursor:pointer;">50/50 Joker</button>
+      </div>
+      <div class="timer-bg"><div class="timer-fill" id="q-timer"></div></div>
+      <div class="q-card">
+        <div class="q-era" id="q-era">Dönem</div>
+        <p class="q-text" id="q-text">Soru yükleniyor...</p>
+      </div>
+      <div class="opt-list" id="q-opts"></div>
+      <div class="fact-box" id="q-fact"></div>
+      <button class="big-btn" id="btn-q-next" style="display:none;margin-top:10px;">Sonraki Soru →</button>
+    </section>
+
+    <!-- TRUE / FALSE -->
+    <section class="view" id="view-tf">
+      <div class="q-top">
+        <span class="pill">Doğru / Yanlış</span>
+        <span class="pill gold" id="tf-score">0 P</span>
+      </div>
+      <div class="q-card" style="text-align:center;padding:24px 16px;">
+        <div class="q-era" id="tf-era">Dönem</div>
+        <p class="q-text" id="tf-text">...</p>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <button class="big-btn" style="background:var(--ok);" id="btn-tf-true">DOĞRU</button>
+        <button class="big-btn" style="background:var(--bad);" id="btn-tf-false">YANLIŞ</button>
+      </div>
+      <div class="fact-box" id="tf-fact"></div>
+      <button class="big-btn sec" id="btn-tf-next" style="display:none;margin-top:10px;">Sonraki Bilgi →</button>
+    </section>
+
+    <!-- TIMELINE DUEL -->
+    <section class="view" id="view-tl">
+      <div class="q-top">
+        <span class="pill">Zaman Çizelgesi</span>
+        <span class="pill gold" id="tl-score">0 P</span>
+      </div>
+      <p style="text-align:center;font-weight:800;font-size:13px;color:var(--muted);margin:2px 0 10px;">Hangisi daha önce gerçekleşti?</p>
+      <div class="tl-card" id="tl-a">
+        <div class="tl-title" id="tl-a-title">Olay A</div>
+        <div class="tl-year" id="tl-a-year">1453</div>
+      </div>
+      <div style="text-align:center;font-weight:900;color:var(--gold);margin:-4px 0 6px;font-size:12px;">VS</div>
+      <div class="tl-card" id="tl-b">
+        <div class="tl-title" id="tl-b-title">Olay B</div>
+        <div class="tl-year" id="tl-b-year">1071</div>
+      </div>
+      <div class="fact-box" id="tl-fact"></div>
+      <button class="big-btn" id="btn-tl-next" style="display:none;margin-top:10px;">Yeni Karşılaşma →</button>
+    </section>
+
+    <!-- DAILY 3-CLUE -->
+    <section class="view" id="view-daily">
+      <div class="q-top">
+        <span class="pill">Günün 3 İpucu</span>
+        <span class="pill gold" id="daily-pts-badge">+50 P</span>
+      </div>
+      <div id="daily-clues" style="margin-bottom:8px;"></div>
+      <button class="wiki-btn" id="btn-next-clue">Bir İpucu Daha Aç</button>
+      <div class="opt-list" id="daily-opts" style="margin-top:6px;"></div>
+      <div class="fact-box" id="daily-fact"></div>
+      <button class="big-btn sec" id="btn-daily-home" style="display:none;margin-top:10px;">Ana Ekrana Dön</button>
+    </section>
+
+    <!-- EXPLORE ARCHIVE -->
+    <section class="view" id="view-explore">
+      <input type="search" class="search-input" id="exp-search" placeholder="Dünya tarihinden ara... (ör. Roma, İskender, Malazgirt, Uzay)">
+      <div class="exp-tabs">
+        <button class="exp-tab active" data-etab="local">Yerel Arşiv</button>
+        <button class="exp-tab" data-etab="wiki">Canlı Ansiklopedi</button>
+        <button class="exp-tab" data-etab="today">Tarihte Bugün</button>
+      </div>
+      <div class="era-row" id="exp-eras"></div>
+      <div id="exp-list" style="flex:1;overflow-y:auto;"></div>
+    </section>
+
+    <!-- PROFILE & LEADERBOARD -->
+    <section class="view" id="view-rank">
+      <div class="cert-card">
+        <div style="font-size:10px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:var(--gold);">Asır Başarı Sertifikası</div>
+        <div class="cert-rank" id="cert-rank">Çırak Tarihçi</div>
+        <div style="font-size:12.5px;font-weight:700;margin-bottom:8px;" id="cert-pts">0 Puan • 0 Doğru</div>
+        <input type="text" class="cert-name-in" id="cert-name" maxlength="24" placeholder="Sertifikada görünecek adın">
+        <canvas id="cert-canvas" width="1080" height="720"></canvas>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button class="big-btn" id="btn-png-cert" style="padding:9px 10px;font-size:11.8px;">Resim İndir (PNG)</button>
+          <button class="big-btn sec" id="btn-share-cert" style="padding:9px 10px;font-size:11.8px;">Metni Kopyala</button>
+        </div>
+      </div>
+      <div style="font-weight:900;font-size:13.5px;margin-bottom:6px;">Haftalık Tarih Ligi</div>
+      <div id="lg-list"></div>
+    </section>
+  </main>
+
+  <nav>
+    <button class="tab-btn active" data-view="home">Ana</button>
+    <button class="tab-btn" data-view="quiz">Yarış</button>
+    <button class="tab-btn" data-view="tl">Zaman</button>
+    <button class="tab-btn" data-view="explore">Arşiv</button>
+    <button class="tab-btn" data-view="rank">Rütbe</button>
+  </nav>
+</div>
+
+<div id="wiki-modal">
+  <div class="wm-sheet">
+    <div class="wm-head">
+      <h3 id="wm-title">Başlık</h3>
+      <button class="wm-close" id="wm-close">✕</button>
+    </div>
+    <div class="wm-body" id="wm-body">Yükleniyor...</div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(() => {
+  "use strict";
+
+  const SAVE_KEY = "asir_v2_save";
+  const ERAS = ["Tümü", "Antik Çağ", "Orta Çağ", "Yeni Çağ", "Osmanlı & Türk", "Modern & Uzay"];
+
+  // Verified world & Turkish history offline bank
+  const QUESTIONS = [
+    { era:"Antik Çağ", q:"Şanlıurfa'daki Göbeklitepe yaklaşık kaç yıllıktır?", opts:["3.000 yıl","6.000 yıl","11.500 yıl","20.000 yıl"], a:2, note:"Göbeklitepe, bilinen en eski anıtsal tapınak kompleksi olarak insanlık tarihini yeniden yazdı." },
+    { era:"Antik Çağ", q:"Tarihte yazıyı ilk icat eden uygarlık hangisidir?", opts:["Mısırlılar","Sümerler","Hititler","Lidyalılar"], a:1, note:"Mezopotamya'da yaşayan Sümerler, MÖ 3200 civarında çivi yazısını geliştirerek yazılı tarihi başlattı." },
+    { era:"Antik Çağ", q:"Tarihte bilinen ilk yazılı kanunlardan biri kime aittir?", opts:["Hammurabi","Jül Sezar","Büyük İskender","Ramses II"], a:0, note:"Babil Kralı Hammurabi'nin MÖ 1750 dolaylarında diktirdiği yasalar, hukuk tarihinin en ünlü metinlerindendir." },
+    { era:"Antik Çağ", q:"Tarihin bilinen ilk yazılı barış antlaşması hangisidir?", opts:["Kadeş","Westphalia","Tordesillas","Münih"], a:0, note:"Mısırlılar ile Hititler arasında imzalanan Kadeş Antlaşması (MÖ 1259 dolayları), günümüze ulaşan en eski yazılı barış metnidir." },
+    { era:"Antik Çağ", q:"Tarihte madeni parayı ilk kullanan uygarlık hangisidir?", opts:["Lidyalılar","Frigler","Urartular","Asurlular"], a:0, note:"Batı Anadolu'daki Lidyalılar MÖ 7. yüzyılda parayı icat ederek takas ekonomisinden para ekonomisine geçişi sağladı." },
+    { era:"Antik Çağ", q:"Antik Mısır'ın en büyük piramidi hangisidir?", opts:["Keops (Giza)","Luxor","Karnak","Sakkara"], a:0, note:"Firavun Khufu (Keops) için MÖ 2560 dolaylarında inşa edilen Büyük Piramit, Antik Dünyanın Yedi Harikasından ayakta kalan tek eserdir." },
+    { era:"Antik Çağ", q:"Makedonya Kralı Büyük İskender hangi devleti yıkarak Hindistan'a kadar ilerledi?", opts:["Pers İmparatorluğu","Roma İmparatorluğu","Çin Hanedanı","Bizans"], a:0, note:"Büyük İskender, MÖ 330'larda Ahameniş (Pers) İmparatorluğu'na son verip Doğu ile Batı kültürlerini harmanlayan Helenistik Çağı başlattı." },
+    { era:"Antik Çağ", q:"Roma İmparatorluğu'nun ilk imparatoru kimdir?", opts:["Jül Sezar","Augustus","Neron","Konstantin"], a:1, note:"MÖ 27'de Octavianus, 'Augustus' unvanını alarak Roma Cumhuriyeti'ni imparatorluğa dönüştürdü." },
+
+    { era:"Orta Çağ", q:"İpek Yolu hangi iki büyük bölgeyi birbirine bağlıyordu?", opts:["Çin - Akdeniz/Avrupa","Mısır - Amerika","Hindistan - Avustralya","İngiltere - Japonya"], a:0, note:"İpek Yolu yalnızca ticaret değil; bilim, din, kâğıt ve barut gibi buluşların Doğu'dan Batı'ya taşındığı dev bir kültür köprüsüydü." },
+    { era:"Orta Çağ", q:"Cebir biliminin kurucusu sayılan ve 'algoritma' kelimesine adını veren bilgin kimdir?", opts:["İbn-i Sina","El-Harezmi","Biruni","Farabi"], a:1, note:"9. yüzyıl bilgini Muhammed bin Musa el-Harezmi'nin adı Batı dillerinde 'algoritma', eserinin adı ise 'cebir' oldu." },
+    { era:"Orta Çağ", q:"Batı'da 'Avicenna' adıyla tanınan ve 'El-Kanun fi't-Tıb'ı yazan hekim kimdir?", opts:["İbn-i Sina","Hipokrat","Galen","İbn Rüşd"], a:0, note:"İbn-i Sina'nın tıp eseri Avrupa üniversitelerinde yüzlerce yıl temel ders kitabı olarak okutuldu." },
+    { era:"Orta Çağ", q:"1215'te İngiltere Kralı'nın yetkilerini ilk kez sınırlayan tarihi belge hangisidir?", opts:["Magna Carta","İnsan Hakları Bildirgesi","Westphalia","Kadeş"], a:0, note:"Magna Carta, modern anayasal demokrasi ve hukukun üstünlüğü fikrinin en önemli temel taşlarından biridir." },
+    { era:"Orta Çağ", q:"13. yüzyılda tarihin bitişik sınırlara sahip en büyük kara imparatorluğunu kim kurdu?", opts:["Cengiz Han","Timur","Attila","Şarlman"], a:0, note:"Cengiz Han tarafından birleştirilen Moğol İmparatorluğu, Pasifik Okyanusu'ndan Doğu Avrupa'ya kadar uzandı." },
+
+    { era:"Osmanlı & Türk", q:"Malazgirt Meydan Muharebesi hangi yıl gerçekleşti?", opts:["1071","1096","1176","1048"], a:0, note:"Sultan Alparslan komutasındaki Büyük Selçuklu ordusu, 26 Ağustos 1071'de Bizans'ı yenerek Anadolu'nun kapılarını Türklere açtı." },
+    { era:"Osmanlı & Türk", q:"Anadolu'da Türk hâkimiyetini kesinleştiren 1176 savaşı hangisidir?", opts:["Dandanakan","Miryokefalon","Kösedağ","Pasinler"], a:1, note:"II. Kılıç Arslan'ın kazandığı Miryokefalon Savaşı ile Bizans'ın Anadolu'yu geri alma umudu sona erdi." },
+    { era:"Osmanlı & Türk", q:"İstanbul hangi yıl Fatih Sultan Mehmet tarafından fethedildi?", opts:["1453","1402","1492","1517"], a:0, note:"29 Mayıs 1453'te İstanbul'un fethi Orta Çağ'ı kapatıp Yeni Çağ'ı başlatan dönüm noktası oldu." },
+    { era:"Osmanlı & Türk", q:"Dünya haritasını çizen ünlü Osmanlı denizcisi ve haritacısı kimdir?", opts:["Seydi Ali Reis","Piri Reis","Oruç Reis","Evliya Çelebi"], a:1, note:"Piri Reis'in 1513 tarihli haritası Amerika kıtasının kıyılarını dönemin en yüksek doğruluğuyla gösteren eşsiz bir eserdir." },
+    { era:"Osmanlı & Türk", q:"Mimar Sinan'ın 'ustalık eserim' dediği cami hangisidir?", opts:["Süleymaniye","Şehzade","Selimiye","Sultanahmet"], a:2, note:"Edirne'deki Selimiye Camii (1575), devasa tek kubbesi ve akustik mühendisliğiyle UNESCO Dünya Mirası listesindedir." },
+    { era:"Osmanlı & Türk", q:"Gaziantep'e 'Gazi' unvanı hangi yılda verildi?", opts:["1919","1921","1923","1927"], a:1, note:"Antep halkının direnişi nedeniyle TBMM, 8 Şubat 1921'de şehre 'Gazi' unvanını verdi." },
+    { era:"Osmanlı & Türk", q:"Türkiye Cumhuriyeti hangi tarihte ilan edildi?", opts:["23 Nisan 1920","30 Ağustos 1922","29 Ekim 1923","10 Kasım 1938"], a:2, note:"29 Ekim 1923'te Cumhuriyet ilan edildi ve Mustafa Kemal ilk Cumhurbaşkanı seçildi." },
+    { era:"Osmanlı & Türk", q:"Yeni Türk alfabesi (Harf İnkılabı) hangi yılda kabul edildi?", opts:["1924","1926","1928","1934"], a:2, note:"1 Kasım 1928'de kabul edilen Latin esaslı Türk alfabesi okuryazarlık oranını hızla yükseltti." },
+
+    { era:"Yeni Çağ", q:"Matbaayı Avrupa'da hareketli metal harflerle geliştiren kişi kimdir?", opts:["Galileo","Johannes Gutenberg","Leonardo da Vinci","Isaac Newton"], a:1, note:"Gutenberg'in 1440'lardaki matbaası bilginin hızla yayılmasını sağlayarak Rönesans ve Bilim Devrimi'ni tetikledi." },
+    { era:"Yeni Çağ", q:"Kristof Kolomb hangi yılda Amerika kıtasına ulaştı?", opts:["1453","1492","1519","1607"], a:1, note:"1492'de Hindistan'a gitmek üzere batıya yelken açan Kolomb, Avrupa'nın Amerika kıtasını tanımasına yol açtı." },
+    { era:"Yeni Çağ", q:"Dünyanın çevresini dolaşarak küresel olduğunu kanıtlayan ilk sefer kimin önderliğinde başladı?", opts:["Vasco da Gama","Ferdinand Macellan","James Cook","Marco Polo"], a:1, note:"Macellan'ın 1519'da başlattığı seferi, onun ölümü sonrası Juan Sebastián Elcano 1522'de tamamladı." },
+    { era:"Yeni Çağ", q:"Rönesans'ın doğduğu ülke hangisidir?", opts:["Fransa","İtalya","İngiltere","Almanya"], a:1, note:"Floransa başta olmak üzere İtalyan şehir devletleri, ticaret ve sanat hamiliğiyle Rönesans'ın beşiği oldu." },
+    { era:"Yeni Çağ", q:"Fransız İhtilali hangi yıl gerçekleşti?", opts:["1776","1789","1815","1848"], a:1, note:"1789 Fransız İhtilali ile eşitlik, özgürlük ve milliyetçilik fikirleri tüm dünyaya yayıldı." },
+
+    { era:"Modern & Uzay", q:"Buhar makinesini geliştirerek Sanayi Devrimi'ni hızlandıran mucit kimdir?", opts:["James Watt","Nikola Tesla","Thomas Edison","Graham Bell"], a:0, note:"James Watt'ın verimli buhar makinesi fabrikaları, trenleri ve gemileri dönüştürerek modern sanayiyi doğurdu." },
+    { era:"Modern & Uzay", q:"I. Dünya Savaşı hangi yıllar arasında sürdü?", opts:["1912-1915","1914-1918","1939-1945","1905-1909"], a:1, note:"1914-1918 arasındaki savaş, Osmanlı, Avusturya-Macaristan, Alman ve Rus imparatorluklarının sonunu getirdi." },
+    { era:"Modern & Uzay", q:"II. Dünya Savaşı hangi yılda sona erdi?", opts:["1941","1943","1945","1948"], a:2, note:"1945'te Avrupa ve Pasifik'te savaş sona erdi; ardından Birleşmiş Milletler kuruldu." },
+    { era:"Modern & Uzay", q:"Dünya tarihinde uzaya çıkan ilk insan kimdir?", opts:["Neil Armstrong","Yuri Gagarin","John Glenn","Valentina Tereshkova"], a:1, note:"Sovyet kozmonot Yuri Gagarin, 12 Nisan 1961'de Vostok 1 aracıyla Dünya yörüngesine çıktı." },
+    { era:"Modern & Uzay", q:"Ay'a ilk ayak basan insan kimdir ve hangi yıl iniş yapıldı?", opts:["Yuri Gagarin / 1961","Neil Armstrong / 1969","Buzz Aldrin / 1971","Alan Shepard / 1965"], a:1, note:"20 Temmuz 1969'da Apollo 11 göreviyle Neil Armstrong Ay yüzeyine adım atan ilk insan oldu." },
+    { era:"Modern & Uzay", q:"Soğuk Savaş'ın sembolü olan Berlin Duvarı hangi yıl yıkıldı?", opts:["1981","1985","1989","1994"], a:2, note:"9 Kasım 1989'da Berlin Duvarı'nın yıkılması Almanya'nın birleşmesine ve Soğuk Savaş'ın bitişine giden yolu açtı." }
+  ];
+
+  const TF_ITEMS = [
+    { era:"Antik Çağ", txt:"Tarihte ilk parayı Sümerler basmıştır.", ok:false, note:"Sümerler yazıyı icat etti; madeni parayı ilk kullanan uygarlık Batı Anadolu'daki Lidyalılardır." },
+    { era:"Antik Çağ", txt:"Kadeş Antlaşması, Mısırlılar ile Hititler arasında imzalanmıştır.", ok:true, note:"MÖ 1259 dolaylarında imzalanan Kadeş, bilinen en eski yazılı barış antlaşmasıdır." },
+    { era:"Orta Çağ", txt:"Kâğıt, pusula, barut ve ilk matbaa Çin'de icat edilmiştir.", ok:true, note:"Bu dört büyük Çin icadı İpek Yolu ve ticaret üzerinden tüm dünyaya yayılarak tarihi değiştirdi." },
+    { era:"Orta Çağ", txt:"Pasinler Savaşı (1048), Malazgirt'ten sonra yapılmıştır.", ok:false, note:"Pasinler (1048), Malazgirt'ten (1071) 23 yıl önce yapılan ilk büyük Selçuklu-Bizans savaşıdır." },
+    { era:"Osmanlı & Türk", txt:"Evliya Çelebi, ünlü Seyahatname eserini 17. yüzyılda yazmıştır.", ok:true, note:"Evliya Çelebi yaklaşık 40 yıl boyunca gezip gördüğü yerleri 10 ciltlik Seyahatname'de topladı." },
+    { era:"Osmanlı & Türk", txt:"Gaziantep'in eski adı Ayıntab'dır.", ok:true, note:"Şehir tarihsel olarak Ayıntab adıyla anılır; 1921'de TBMM tarafından 'Gazi' unvanı verilmiştir." },
+    { era:"Osmanlı & Türk", txt:"Kadınlara Türkiye'de milletvekili seçme ve seçilme hakkı 1934'te tanındı.", ok:true, note:"5 Aralık 1934'te tanınan bu hak, pek çok Avrupa ülkesinden daha erkendir." },
+    { era:"Yeni Çağ", txt:"İstanbul'un fethi Rönesans'ın İtalya'da başlamasına katkı sağlamıştır.", ok:true, note:"Fetih sonrası İtalya'ya giden bilginler antik eserleri taşıyarak Rönesans'ı hızlandırdı." },
+    { era:"Yeni Çağ", txt:"Amerika kıtasına adını veren kişi Kristof Kolomb'dur.", ok:false, note:"Kıtaya adı, buranın Yeni Dünya olduğunu yazan İtalyan denizci Amerigo Vespucci'den verilmiştir." },
+    { era:"Modern & Uzay", txt:"World Wide Web (WWW), 1989'da CERN'de Tim Berners-Lee tarafından icat edildi.", ok:true, note:"İnternet ağları daha önce vardı; web sayfaları ve bağlantılar sistemi Tim Berners-Lee'nin eseridir." },
+    { era:"Modern & Uzay", txt:"Uzaya çıkan ilk kadın Valentina Tereshkova'dır.", ok:true, note:"Tereshkova, 16 Haziran 1963'te Vostok 6 göreviyle uzaya çıkan ilk kadın oldu." },
+    { era:"Modern & Uzay", txt:"I. Dünya Savaşı sonunda Birleşmiş Milletler kuruldu.", ok:false, note:"I. Dünya Savaşı'ndan sonra Milletler Cemiyeti; II. Dünya Savaşı'ndan sonra (1945) Birleşmiş Milletler kuruldu." }
+  ];
+
+  const EVENTS = [
+    { year: -9600, disp:"MÖ 9600", era:"Antik Çağ", title:"Göbeklitepe İnşası", desc:"Şanlıurfa'daki dünyanın bilinen en eski anıtsal tapınak kompleksi." },
+    { year: -3200, disp:"MÖ 3200", era:"Antik Çağ", title:"Sümerlerin yazıyı icadı", desc:"Çivi yazısının gelişmesiyle yazılı tarih başladı." },
+    { year: -2560, disp:"MÖ 2560", era:"Antik Çağ", title:"Büyük Giza Piramidi", desc:"Firavun Keops için inşa edilen dev Mısır piramidi." },
+    { year: -1750, disp:"MÖ 1750", era:"Antik Çağ", title:"Hammurabi Kanunları", desc:"Babil'de tarihin en ünlü yazılı yasaları hazırlandı." },
+    { year: -1259, disp:"MÖ 1259", era:"Antik Çağ", title:"Kadeş Antlaşması", desc:"Hititler ve Mısırlılar arasındaki ilk yazılı barış antlaşması." },
+    { year: -650,  disp:"MÖ 650",  era:"Antik Çağ", title:"Lidyalıların parayı icadı", desc:"Ticarette takas yerine madeni para dönemi başladı." },
+    { year: -331,  disp:"MÖ 331",  era:"Antik Çağ", title:"Büyük İskender ve Gaugamela", desc:"Pers İmparatorluğu yıkıldı, Helenistik Çağ doğdu." },
+    { year: -27,   disp:"MÖ 27",   era:"Antik Çağ", title:"Roma İmparatorluğu'nun kuruluşu", desc:"Augustus ilk Roma imparatoru oldu." },
+    { year: 105,   disp:"MS 105",  era:"Orta Çağ",  title:"Çin'de kâğıdın geliştirilmesi", desc:"Cai Lun kâğıt yapımını sistemleştirerek bilgi aktarımını hızlandırdı." },
+    { year: 622,   disp:"622",     era:"Orta Çağ",  title:"Hicret", desc:"Mekke'den Medine'ye göç; Hicri takvimin başlangıcı." },
+    { year: 820,   disp:"820",     era:"Orta Çağ",  title:"El-Harezmi'nin Cebir Eseri", desc:"İslam Altın Çağı'nda matematik ve algoritma temelleri atıldı." },
+    { year: 1048,  disp:"1048",    era:"Osmanlı & Türk", title:"Pasinler Savaşı", desc:"Büyük Selçuklu ile Bizans arasındaki ilk büyük savaş." },
+    { year: 1071,  disp:"1071",    era:"Osmanlı & Türk", title:"Malazgirt Zaferi", desc:"Anadolu'nun kapıları Türklere açıldı." },
+    { year: 1176,  disp:"1176",    era:"Osmanlı & Türk", title:"Miryokefalon Savaşı", desc:"Anadolu'nun kesin Türk yurdu olduğu tescillendi." },
+    { year: 1215,  disp:"1215",    era:"Orta Çağ",  title:"Magna Carta", desc:"İngiltere'de kralın yetkilerini sınırlayan tarihi özgürlük belgesi." },
+    { year: 1299,  disp:"1299",    era:"Osmanlı & Türk", title:"Osmanlı Beyliği'nin kuruluşu", desc:"Osman Gazi önderliğinde Söğüt-Domaniç çevresinde kuruldu." },
+    { year: 1440,  disp:"1440",    era:"Yeni Çağ",  title:"Gutenberg Matbaası", desc:"Avrupa'da kitap basımı ve bilgi paylaşımı hızlandı." },
+    { year: 1453,  disp:"1453",    era:"Osmanlı & Türk", title:"İstanbul'un Fethi", desc:"Orta Çağ kapandı, Yeni Çağ başladı." },
+    { year: 1492,  disp:"1492",    era:"Yeni Çağ",  title:"Kolomb Amerika'ya ulaştı", desc:"Coğrafi Keşifler dünya ticaret ve siyasetini değiştirdi." },
+    { year: 1519,  disp:"1519",    era:"Yeni Çağ",  title:"Macellan'ın dünya turu başladı", desc:"Dünyanın küresel olduğu deniz yoluyla kanıtlandı." },
+    { year: 1538,  disp:"1538",    era:"Osmanlı & Türk", title:"Preveze Deniz Zaferi", desc:"Barbaros Hayreddin Paşa Akdeniz'de üstünlük sağladı." },
+    { year: 1687,  disp:"1687",    era:"Yeni Çağ",  title:"Newton'un Principia eseri", desc:"Evrensel kütleçekim ve hareket yasaları açıklandı." },
+    { year: 1769,  disp:"1769",    era:"Modern & Uzay", title:"Watt'ın buhar makinesi", desc:"Sanayi Devrimi ve fabrika çağı hızlandı." },
+    { year: 1789,  disp:"1789",    era:"Yeni Çağ",  title:"Fransız İhtilali", desc:"Eşitlik ve milliyetçilik akımları dünyaya yayıldı." },
+    { year: 1914,  disp:"1914",    era:"Modern & Uzay", title:"I. Dünya Savaşı başladı", desc:"İmparatorlukların çöktüğü küresel çatışma dönemi." },
+    { year: 1920,  disp:"1920",    era:"Osmanlı & Türk", title:"TBMM'nin Açılışı", desc:"23 Nisan 1920'de Ankara'da millet iradesi temsil edildi." },
+    { year: 1921,  disp:"1921",    era:"Osmanlı & Türk", title:"Antep'e 'Gazi' Unvanı", desc:"TBMM, direniş nedeniyle şehre Gaziantep unvanını verdi." },
+    { year: 1923,  disp:"1923",    era:"Osmanlı & Türk", title:"Cumhuriyet'in İlanı", desc:"29 Ekim 1923'te Türkiye Cumhuriyeti kuruldu." },
+    { year: 1928,  disp:"1928",    era:"Osmanlı & Türk", title:"Harf İnkılabı", desc:"Yeni Türk alfabesi kabul edildi." },
+    { year: 1945,  disp:"1945",    era:"Modern & Uzay", title:"II. Dünya Savaşı sona erdi", desc:"Ardından Birleşmiş Milletler kuruldu." },
+    { year: 1961,  disp:"1961",    era:"Modern & Uzay", title:"Yuri Gagarin uzaya çıktı", desc:"İnsanlık tarihinde ilk uzay uçuşu gerçekleşti." },
+    { year: 1969,  disp:"1969",    era:"Modern & Uzay", title:"Ay'a İlk İnsan İndi", desc:"Neil Armstrong Apollo 11 ile Ay yüzeyine ayak bastı." },
+    { year: 1989,  disp:"1989",    era:"Modern & Uzay", title:"Berlin Duvarı yıkıldı", desc:"Soğuk Savaş'ın sonu ve Web (WWW) icat yılı." },
+    { year: 2021,  disp:"2021",    era:"Modern & Uzay", title:"James Webb Uzay Teleskobu", desc:"Evrenin en derin ve eski galaksilerini görüntülemek üzere fırlatıldı." }
+  ];
+
+  const DEFAULT_STATE = () => ({ pts: 0, correct: 0, streak: 0, bestStreak: 0, name: "Araştırmacı" });
+  let state = (() => {
+    try { return { ...DEFAULT_STATE(), ...JSON.parse(localStorage.getItem(SAVE_KEY) || "{}") }; }
+    catch (e) { return DEFAULT_STATE(); }
+  })();
+  const save = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {} };
+  const $ = id => document.getElementById(id);
+
+  let toastT = null;
+  function toast(m) {
+    const el = $("toast"); el.textContent = m; el.classList.add("show");
+    clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("show"), 2000);
+  }
+
+  function getRank(p) {
+    if (p >= 1200) return "Tarih Profesörü";
+    if (p >= 600)  return "Baş Tarihçi";
+    if (p >= 300)  return "Tarihçi";
+    if (p >= 100)  return "Araştırmacı";
+    return "Çırak Tarihçi";
+  }
+
+  function updateHUD() {
+    $("hdr-pts").textContent = state.pts + " P";
+    $("hdr-streak").textContent = state.streak + " seri";
+    $("home-rank").textContent = getRank(state.pts);
+    $("home-stats").textContent = `${state.correct} doğru cevap • En iyi seri: ${state.bestStreak}`;
+    $("cert-rank").textContent = getRank(state.pts);
+    $("cert-pts").textContent = `${state.pts} Puan • ${state.correct} Doğru • En iyi seri ${state.bestStreak}`;
+  }
+
+  // ---------- CLASSIC QUIZ ----------
+  let quizEra = "Tümü", qDeck = [], qIdx = 0, qTimer = null, qLeft = 20, qLocked = false;
+  function renderEraChips(containerId, active, onPick) {
+    $(containerId).innerHTML = ERAS.map(e =>
+      `<button class="era-chip ${e===active?"active":""}" data-era="${e}">${e}</button>`
+    ).join("");
+    $(containerId).querySelectorAll("button").forEach(b => b.onclick = () => onPick(b.dataset.era));
+  }
+  function startQuiz(era = quizEra) {
+    quizEra = era;
+    const pool = era === "Tümü" ? QUESTIONS : QUESTIONS.filter(x => x.era === era);
+    qDeck = [...pool].sort(() => Math.random() - 0.5);
+    qIdx = 0;
+    renderEraChips("quiz-eras", quizEra, e => startQuiz(e));
+    loadQuestion();
+  }
+  function loadQuestion() {
+    clearInterval(qTimer); qLocked = false;
+    if (qIdx >= qDeck.length) qIdx = 0;
+    const item = qDeck[qIdx];
+    $("q-counter").textContent = `Soru ${qIdx + 1} / ${qDeck.length}`;
+    $("q-era").textContent = item.era;
+    $("q-text").textContent = item.q;
+    $("q-fact").classList.remove("show");
+    $("btn-q-next").style.display = "none";
+    $("btn-5050").disabled = false;
+    $("q-opts").innerHTML = item.opts.map((o, i) => `<button class="opt-btn" data-i="${i}">${o}</button>`).join("");
+    $("q-opts").querySelectorAll("button").forEach(btn => btn.onclick = () => answerQuiz(Number(btn.dataset.i)));
+    qLeft = 20; $("q-timer").style.width = "100%";
+    qTimer = setInterval(() => {
+      qLeft -= 0.25;
+      $("q-timer").style.width = Math.max(0, (qLeft / 20) * 100) + "%";
+      if (qLeft <= 0) answerQuiz(-1);
+    }, 250);
+  }
+  function answerQuiz(pickIdx) {
+    if (qLocked) return;
+    qLocked = true; clearInterval(qTimer);
+    const item = qDeck[qIdx];
+    const btns = $("q-opts").querySelectorAll("button");
+    btns.forEach((b, i) => {
+      b.disabled = true;
+      if (i === item.a) b.classList.add("correct");
+      else if (i === pickIdx) b.classList.add("wrong");
+    });
+    if (pickIdx === item.a) {
+      const gain = 20 + Math.min(25, state.streak * 5);
+      state.pts += gain; state.correct++; state.streak++;
+      state.bestStreak = Math.max(state.bestStreak, state.streak);
+      toast(`Doğru! +${gain} P`);
+    } else {
+      state.streak = 0;
+      toast(pickIdx === -1 ? "Süre doldu!" : "Yanlış cevap!");
+    }
+    save(); updateHUD();
+    $("q-fact").innerHTML = `<b>Tarih Notu:</b> ${item.note}`;
+    $("q-fact").classList.add("show");
+    $("btn-q-next").style.display = "block";
+  }
+  $("btn-q-next").onclick = () => { qIdx++; loadQuestion(); };
+  $("btn-5050").onclick = () => {
+    if (qLocked) return;
+    const item = qDeck[qIdx];
+    const wrong = [...$("q-opts").querySelectorAll("button")].filter((_, i) => i !== item.a);
+    wrong.sort(() => Math.random() - 0.5).slice(0, 2).forEach(b => { b.disabled = true; b.style.opacity = "0.28"; });
+    $("btn-5050").disabled = true;
+  };
+
+  // ---------- TRUE / FALSE ----------
+  let tfIdx = 0, tfLocked = false;
+  function loadTF() {
+    tfLocked = false;
+    const item = TF_ITEMS[tfIdx % TF_ITEMS.length];
+    $("tf-era").textContent = item.era;
+    $("tf-text").textContent = item.txt;
+    $("tf-score").textContent = state.pts + " P";
+    $("tf-fact").classList.remove("show");
+    $("btn-tf-next").style.display = "none";
+  }
+  function answerTF(val) {
+    if (tfLocked) return; tfLocked = true;
+    const item = TF_ITEMS[tfIdx % TF_ITEMS.length];
+    if (val === item.ok) { state.pts += 15; state.correct++; state.streak++; state.bestStreak = Math.max(state.bestStreak, state.streak); toast("Doğru! +15 P"); }
+    else { state.streak = 0; toast("Yanlış!"); }
+    save(); updateHUD(); $("tf-score").textContent = state.pts + " P";
+    $("tf-fact").innerHTML = `<b>${item.ok ? "DOĞRU" : "YANLIŞ"}:</b> ${item.note}`;
+    $("tf-fact").classList.add("show");
+    $("btn-tf-next").style.display = "block";
+  }
+  $("btn-tf-true").onclick = () => answerTF(true);
+  $("btn-tf-false").onclick = () => answerTF(false);
+  $("btn-tf-next").onclick = () => { tfIdx++; loadTF(); };
+
+  // ---------- TIMELINE DUEL ----------
+  let tlPair = [], tlLocked = false;
+  function loadTimeline() {
+    tlLocked = false;
+    const sh = [...EVENTS].sort(() => Math.random() - 0.5);
+    tlPair = [sh[0], sh[1]];
+    ["a","b"].forEach((k, i) => {
+      $("tl-" + k).className = "tl-card";
+      $("tl-" + k + "-title").textContent = tlPair[i].title;
+      $("tl-" + k + "-year").textContent = tlPair[i].disp;
+    });
+    $("tl-score").textContent = state.pts + " P";
+    $("tl-fact").classList.remove("show");
+    $("btn-tl-next").style.display = "none";
+  }
+  function pickTimeline(idx) {
+    if (tlLocked) return; tlLocked = true;
+    const olderIdx = tlPair[0].year < tlPair[1].year ? 0 : 1;
+    ["a","b"].forEach((k, i) => {
+      const el = $("tl-" + k); el.classList.add("revealed");
+      if (i === olderIdx) el.classList.add("correct");
+      else if (i === idx) el.classList.add("wrong");
+    });
+    if (idx === olderIdx) { state.pts += 25; state.correct++; state.streak++; state.bestStreak = Math.max(state.bestStreak, state.streak); toast("Doğru sıralama! +25 P"); }
+    else { state.streak = 0; toast("Diğer olay daha eski!"); }
+    save(); updateHUD(); $("tl-score").textContent = state.pts + " P";
+    $("tl-fact").innerHTML = `<b>${tlPair[olderIdx].disp}:</b> ${tlPair[olderIdx].desc}`;
+    $("tl-fact").classList.add("show");
+    $("btn-tl-next").style.display = "block";
+  }
+  $("tl-a").onclick = () => pickTimeline(0);
+  $("tl-b").onclick = () => pickTimeline(1);
+  $("btn-tl-next").onclick = loadTimeline;
+
+  // ---------- EXPLORE ARCHIVE + LIVE WIKIPEDIA ----------
+  let expEra = "Tümü";
+  let expTab = "local";
+  let wikiTimer = null;
+  let lastWikiQuery = "";
+
+  function stripHtml(s) {
+    return (s || "").replace(/<[^>]*>/g, "").replace(/&quot;/g, '"').replace(/&#039;/g, "'").replace(/&amp;/g, "&");
+  }
+
+  let isNativeSpeaking = false;
+  let ttsStopFlag = false;
+
+  function getNativeTTS() {
+    return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.TextToSpeech) || null;
+  }
+  function resetTTSButton() {
+    isNativeSpeaking = false;
+    const tb = $("btn-tts");
+    if (tb) { tb.classList.remove("speaking"); tb.textContent = "🔊 Sesli Dinle"; }
+  }
+  function prepareTurkishTTS(raw) {
+    let t = (raw || "");
+    t = t.replace(/\[[^\]]*\]/g, " ");           // Remove [1], [kaynak?]
+    t = t.replace(/[▸•◆▪►→↗★✓]/g, " ");          // Remove UI icons
+    t = t.replace(/\(([^)]{0,80})\)/g, ", $1, "); // Smooth parentheticals
+    t = t.replace(/\bMÖ\.?\s*/g, "milattan önce ");
+    t = t.replace(/\bMS\.?\s*/g, "milattan sonra ");
+    t = t.replace(/\byy\./gi, "yüzyıl");
+    t = t.replace(/\bvb\./gi, "ve benzeri");
+    t = t.replace(/\bvs\./gi, "vesaire");
+    t = t.replace(/\bör\./gi, "örneğin");
+    t = t.replace(/\bbkz\./gi, "bakınız");
+    t = t.replace(/(\d+)\s*[-–—]\s*(\d+)/g, "$1 ile $2 arası");
+    t = t.replace(/[–—]/g, ", ");
+    t = t.replace(/[\n\r]+/g, ". ");
+    t = t.replace(/\s+/g, " ").replace(/\.\s*\./g, ".").replace(/,\s*,/g, ",").trim();
+    return t;
+  }
+  function splitTTSSentences(text) {
+    const clean = prepareTurkishTTS(text).slice(0, 4200);
+    if (!clean) return [];
+    const rawParts = clean.split(/(?<=[.!?])\s+/);
+    const chunks = [];
+    for (const part of rawParts) {
+      const p = part.trim();
+      if (!p) continue;
+      if (p.length <= 220) {
+        chunks.push(p);
+      } else {
+        const sub = p.split(/,\s+/);
+        let buf = "";
+        for (const s of sub) {
+          if ((buf + ", " + s).length > 220 && buf) {
+            chunks.push(buf.trim());
+            buf = s;
+          } else {
+            buf = buf ? buf + ", " + s : s;
+          }
+        }
+        if (buf.trim()) chunks.push(buf.trim());
+      }
+    }
+    return chunks;
+  }
+
+  async function stopTTS() {
+    ttsStopFlag = true;
+    const ntts = getNativeTTS();
+    if (ntts) {
+      try { await ntts.stop(); } catch (e) {}
+    }
+    try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (e) {}
+    resetTTSButton();
+  }
+
+  async function toggleTTS(text) {
+    const tb = $("btn-tts");
+    const ntts = getNativeTTS();
+    if (isNativeSpeaking || ("speechSynthesis" in window && window.speechSynthesis.speaking)) {
+      await stopTTS();
+      return;
+    }
+    const chunks = splitTTSSentences(text);
+    if (!chunks.length) return;
+
+    ttsStopFlag = false;
+    isNativeSpeaking = true;
+    if (tb) { tb.classList.add("speaking"); tb.textContent = "⏹ Durdur"; }
+
+    if (ntts) {
+      try {
+        for (const sentence of chunks) {
+          if (ttsStopFlag) break;
+          await ntts.speak({ text: sentence, lang: "tr-TR", rate: 1.0, pitch: 1.0, volume: 1.0 });
+        }
+      } catch (e) {
+        if (!ttsStopFlag) toast("Sesli okuma başlatılamadı. Telefonun Metin-Konuşma ayarlarını kontrol et.");
+      }
+      resetTTSButton();
+      return;
+    }
+
+    if (!("speechSynthesis" in window)) {
+      resetTTSButton();
+      toast("Bu tarayıcı sesli okumayı desteklemiyor.");
+      return;
+    }
+    try {
+      window.speechSynthesis.cancel();
+      const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+      const trVoice = voices.find(v => (v.lang || "").toLowerCase().startsWith("tr")) || null;
+      let idx = 0;
+      const speakNext = () => {
+        if (ttsStopFlag || idx >= chunks.length) { resetTTSButton(); return; }
+        const utt = new SpeechSynthesisUtterance(chunks[idx++]);
+        utt.lang = "tr-TR";
+        if (trVoice) utt.voice = trVoice;
+        utt.rate = 1.0;
+        utt.pitch = 1.0;
+        utt.onend = speakNext;
+        utt.onerror = resetTTSButton;
+        window.speechSynthesis.speak(utt);
+      };
+      speakNext();
+    } catch (e) {
+      resetTTSButton();
+      toast("Sesli okuma başlatılamadı.");
+    }
+  }
+
+  function parseWikiExtract(text) {
+    const clean = (text || "").replace(/\r/g, "").trim();
+    const lines = clean.split("\n");
+    const introLines = [];
+    const sections = [];
+    let current = null;
+
+    const skipTitles = new Set(["ayrıca bakınız","kaynakça","dış bağlantılar","notlar","dipnotlar","galeri","kaynaklar","ek okuma","bibliyografya","references","external links","see also"]);
+
+    for (const raw of lines) {
+      const line = raw.trim();
+      const h2 = line.match(/^==\s*([^=]+?)\s*==$/);
+      const h3 = line.match(/^===+\s*([^=]+?)\s*===+$/);
+      if (h2) {
+        const heading = h2[1].trim();
+        if (skipTitles.has(heading.toLocaleLowerCase("tr"))) { current = null; break; }
+        current = { title: heading, body: [] };
+        sections.push(current);
+      } else if (h3) {
+        if (current) current.body.push("\n▸ " + h3[1].trim());
+      } else if (line) {
+        if (current) current.body.push(line);
+        else introLines.push(line);
+      }
+    }
+    return {
+      intro: introLines.join("\n\n"),
+      sections: sections
+        .map(sec => ({ title: sec.title, text: sec.body.join("\n\n").trim() }))
+        .filter(sec => sec.text.length > 35)
+    };
+  }
+
+  function escapeHtml(s) {
+    return (s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  }
+
+  function openWikiModal(title, introText, sections, thumbUrl, pageUrl) {
+    stopTTS();
+    $("wm-title").textContent = title;
+    const secList = Array.isArray(sections) ? sections : [];
+    const secsHtml = secList.length ? `
+      <div class="wm-toc-note">Detaylı Anlatım (${secList.length} Bölüm)</div>
+      ${secList.map((sec, idx) => `
+        <details class="wm-sec" ${idx === 0 ? "open" : ""}>
+          <summary>${escapeHtml(sec.title)}</summary>
+          <div class="wm-sec-body">${escapeHtml(sec.text)}</div>
+        </details>
+      `).join("")}
+    ` : "";
+
+    $("wm-body").innerHTML = `
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+        <button class="tts-btn" id="btn-tts" style="margin:0;">🔊 Sesli Dinle</button>
+        ${secList.length ? `<span style="font-size:11px;font-weight:800;color:#6E6259;">Tam makale yüklendi</span>` : ""}
+      </div>
+      ${thumbUrl ? `<img src="${thumbUrl}" alt="${escapeHtml(title)}">` : ""}
+      <p class="wm-intro">${escapeHtml(introText || "Özet bulunamadı.")}</p>
+      ${secsHtml}
+      ${pageUrl ? `<a class="wm-link" href="${pageUrl}" target="_blank" rel="noopener">Vikipedi Sayfasını Aç ↗</a>` : ""}
+    `;
+    const fullSpeakText = [title, introText, ...secList.slice(0, 3).map(s => `${s.title}. ${s.text}`)].join(". ").slice(0, 3800);
+    $("btn-tts").onclick = () => toggleTTS(fullSpeakText);
+    $("wiki-modal").classList.add("open");
+    $("wm-body").scrollTop = 0;
+  }
+  $("wm-close").onclick = () => { stopTTS(); $("wiki-modal").classList.remove("open"); };
+  $("wiki-modal").onclick = e => { if (e.target.id === "wiki-modal") { stopTTS(); $("wiki-modal").classList.remove("open"); } };
+
+  async function fetchWikiSummaryAndOpen(title) {
+    stopTTS();
+    $("wm-title").textContent = title;
+    $("wm-body").innerHTML = `<div class="wiki-status">Detaylı tarih maddesi getiriliyor...</div>`;
+    $("wiki-modal").classList.add("open");
+    try {
+      const apiUrl = `https://tr.wikipedia.org/w/api.php?action=query&prop=extracts|pageimages|info&inprop=url&explaintext=1&pithumbsize=800&redirects=1&titles=${encodeURIComponent(title)}&format=json&origin=*`;
+      const res = await fetch(apiUrl);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      const pages = (data.query && data.query.pages) ? Object.values(data.query.pages) : [];
+      const page = pages[0];
+      if (!page || page.missing !== undefined || !page.extract) {
+        throw new Error("Tam metin bulunamadı");
+      }
+      const parsed = parseWikiExtract(page.extract);
+      openWikiModal(
+        page.title || title,
+        parsed.intro,
+        parsed.sections,
+        page.thumbnail ? page.thumbnail.source : "",
+        page.fullurl || `https://tr.wikipedia.org/wiki/${encodeURIComponent(page.title || title)}`
+      );
+    } catch (e) {
+      try {
+        const res2 = await fetch(`https://tr.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`);
+        if (!res2.ok) throw new Error("HTTP " + res2.status);
+        const d2 = await res2.json();
+        openWikiModal(
+          d2.title || title,
+          d2.extract || "Özet bulunamadı.",
+          [],
+          d2.thumbnail ? d2.thumbnail.source : "",
+          d2.content_urls && d2.content_urls.desktop ? d2.content_urls.desktop.page : ""
+        );
+      } catch (e2) {
+        $("wm-body").innerHTML = `<div class="wiki-status">Canlı bağlantı şu an kurulamadı. İnternete bağlıyken (veya APK sürümünde) tüm detay bölümleriyle dünya tarihi maddeleri anında açılır.</div>`;
+      }
+    }
+  }
+
+  async function searchWikipedia(query) {
+    const listEl = $("exp-list");
+    if (!query || query.length < 2) {
+      listEl.innerHTML = `
+        <div class="wiki-status">
+          <b>Sınırsız Dünya Tarihi Ansiklopedisi</b><br><br>
+          Yukarıdaki arama kutusuna herhangi bir uygarlık, savaş, lider, antlaşma veya icat yazın.<br><br>
+          Örnek: <i>Roma İmparatorluğu, Büyük İskender, Maya Uygarlığı, İkinci Dünya Savaşı, İbn-i Sina, Piri Reis, Sanayi Devrimi</i>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:4px 8px;">
+          ${["Roma İmparatorluğu","Göbeklitepe","Büyük İskender","Fransız İhtilali","İbn-i Sina","Apollo 11"].map(k =>
+            `<button class="chip" data-wquick="${k}">${k}</button>`
+          ).join("")}
+        </div>
+      `;
+      listEl.querySelectorAll("[data-wquick]").forEach(b => b.onclick = () => {
+        $("exp-search").value = b.dataset.wquick;
+        searchWikipedia(b.dataset.wquick);
+      });
+      return;
+    }
+    lastWikiQuery = query;
+    listEl.innerHTML = `<div class="wiki-status">"${query}" dünya ansiklopedisinde aranıyor...</div>`;
+    try {
+      const url = `https://tr.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&srlimit=12&format=json&origin=*`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      const hits = (data.query && data.query.search) || [];
+      if (!hits.length) {
+        listEl.innerHTML = `<div class="wiki-status">"${query}" için sonuç bulunamadı. Farklı bir kelime deneyin.</div>`;
+        return;
+      }
+      listEl.innerHTML = hits.map(h => `
+        <div class="wiki-card" data-wtitle="${encodeURIComponent(h.title)}">
+          <div class="wiki-thumb">📜</div>
+          <div style="min-width:0;flex:1;">
+            <span class="wiki-badge">Vikipedi • Canlı</span>
+            <h4>${h.title}</h4>
+            <p>${stripHtml(h.snippet)}...</p>
+          </div>
+        </div>
+      `).join("");
+      listEl.querySelectorAll(".wiki-card").forEach(c => {
+        c.onclick = () => fetchWikiSummaryAndOpen(decodeURIComponent(c.dataset.wtitle));
+      });
+    } catch (e) {
+      listEl.innerHTML = `<div class="wiki-status">Canlı ansiklopediye şu an ulaşılamıyor (çevrimdışı veya kısıtlı önizleme ortamı). <b>Yerel Arşiv</b> sekmesindeki ${EVENTS.length} dünya tarihi olayı her zaman çevrimdışı çalışır.</div>`;
+    }
+  }
+
+  async function loadOnThisDay() {
+    const listEl = $("exp-list");
+    const now = new Date();
+    const mm = String(now.getMonth() + 1).padStart(2, "0");
+    const dd = String(now.getDate()).padStart(2, "0");
+    listEl.innerHTML = `<div class="wiki-status">${dd}.${mm} — Tarihte Bugün olayları yükleniyor...</div>`;
+    try {
+      const res = await fetch(`https://tr.wikipedia.org/api/rest_v1/feed/onthisday/events/${mm}/${dd}`);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      const items = (data.events || []).slice(0, 18);
+      if (!items.length) throw new Error("Boş");
+      listEl.innerHTML = items.map(ev => {
+        const page = ev.pages && ev.pages[0] ? ev.pages[0] : null;
+        const t = page ? page.title : "";
+        return `
+          <div class="hist-card" ${t ? `style="cursor:pointer;" data-wtitle="${encodeURIComponent(t)}"` : ""}>
+            <div class="top"><span class="yr-badge">${ev.year}</span><span style="font-size:10px;color:var(--gold);font-weight:800;">Tarihte Bugün</span></div>
+            <p style="font-size:12.6px;color:#2f221c;line-height:1.45;">${ev.text}</p>
+            ${t ? `<div style="font-size:10.5px;font-weight:800;color:var(--burgundy);margin-top:5px;">Detayını oku: ${t} →</div>` : ""}
+          </div>
+        `;
+      }).join("");
+      listEl.querySelectorAll("[data-wtitle]").forEach(c => {
+        c.onclick = () => fetchWikiSummaryAndOpen(decodeURIComponent(c.dataset.wtitle));
+      });
+    } catch (e) {
+      listEl.innerHTML = `<div class="wiki-status"><b>Tarihte Bugün</b> canlı bağlantı gerektirir. Şu an çevrimdışı veya kısıtlı bir önizleme ortamındaysanız bu akış APK sürümünde internete bağlıyken otomatik çalışır.</div>`;
+    }
+  }
+
+  function renderExplore() {
+    document.querySelectorAll(".exp-tab").forEach(b => b.classList.toggle("active", b.dataset.etab === expTab));
+    $("exp-eras").style.display = expTab === "local" ? "flex" : "none";
+    const q = $("exp-search").value.trim();
+
+    if (expTab === "wiki") { searchWikipedia(q); return; }
+    if (expTab === "today") { loadOnThisDay(); return; }
+
+    renderEraChips("exp-eras", expEra, e => { expEra = e; renderExplore(); });
+    const ql = q.toLocaleLowerCase("tr");
+    const list = EVENTS
+      .filter(e => expEra === "Tümü" || e.era === expEra)
+      .filter(e => !ql || (e.title + " " + e.desc + " " + e.disp + " " + e.era).toLocaleLowerCase("tr").includes(ql));
+    const liveBtn = q.length >= 2 ? `<button class="wiki-btn" id="btn-go-wiki">🌍 "${q}" konusunu Canlı Dünya Ansiklopedisinde ara →</button>` : "";
+    $("exp-list").innerHTML = liveBtn + (list.length ? list.map(e => `
+      <div class="hist-card" style="cursor:pointer;" data-wtitle="${encodeURIComponent(e.title)}">
+        <div class="top"><span class="yr-badge">${e.disp}</span><span style="font-size:10.5px;color:var(--muted);font-weight:800;">${e.era}</span></div>
+        <h4>${e.title}</h4>
+        <p>${e.desc}</p>
+      </div>
+    `).join("") : `<p style="text-align:center;color:var(--muted);font-size:12.5px;margin-top:14px;">Yerel arşivde bulunamadı. Yukarıdaki butonla Canlı Ansiklopedide arayabilirsiniz.</p>`);
+    const wb = $("btn-go-wiki");
+    if (wb) wb.onclick = () => { expTab = "wiki"; renderExplore(); };
+    $("exp-list").querySelectorAll("[data-wtitle]").forEach(c => {
+      c.onclick = () => fetchWikiSummaryAndOpen(decodeURIComponent(c.dataset.wtitle));
+    });
+  }
+
+  document.querySelectorAll(".exp-tab").forEach(b => b.onclick = () => { expTab = b.dataset.etab; renderExplore(); });
+  $("exp-search").oninput = () => {
+    clearTimeout(wikiTimer);
+    if (expTab === "wiki") {
+      wikiTimer = setTimeout(() => searchWikipedia($("exp-search").value.trim()), 420);
+    } else if (expTab === "local") {
+      renderExplore();
+    } else {
+      expTab = "wiki";
+      wikiTimer = setTimeout(() => renderExplore(), 420);
+    }
+  };
+
+  // ---------- DAILY 3-CLUE ----------
+  const DAILY_RIDDLES = [
+    {
+      clues:[
+        "1453 yılında henüz 21 yaşındayken tarihin akışını değiştirdi.",
+        "Gemileri karadan yürüterek Haliç'e indirme taktiğiyle ünlüdür.",
+        "İstanbul'u fethederek Orta Çağ'ı kapatıp Yeni Çağ'ı başlattı."
+      ],
+      opts:["Kanuni Sultan Süleyman","Fatih Sultan Mehmet","Yavuz Sultan Selim","Yıldırım Bayezid"], a:1,
+      note:"II. Mehmed (Fatih), 29 Mayıs 1453'te İstanbul'u fethederek 'Fatih' unvanını aldı."
+    },
+    {
+      clues:[
+        "Mezopotamya'da Dicle ve Fırat nehirleri arasında yaşadı.",
+        "İlk şehir devletlerini ve ziggurat adı verilen tapınakları kurdu.",
+        "MÖ 3200 civarında çivi yazısını icat ederek yazılı tarihi başlattı."
+      ],
+      opts:["Hititler","Mısırlılar","Sümerler","Lidyalılar"], a:2,
+      note:"Sümerlerin yazıyı icadıyla tarih öncesi çağlar kapanıp Tarih Çağları başladı."
+    },
+    {
+      clues:[
+        "1921 yılında Kurtuluş Savaşı sırasındaki direnişiyle efsaneleşti.",
+        "Tarihsel eski adı 'Ayıntab' olarak bilinir.",
+        "TBMM tarafından 'Gazi' unvanı verilen ilk şehirlerimizdendir."
+      ],
+      opts:["Maraş","Urfa","Gaziantep","İzmir"], a:2,
+      note:"8 Şubat 1921'de TBMM, direniş nedeniyle Antep şehrine 'Gazi' unvanını verdi."
+    },
+    {
+      clues:[
+        "MÖ 356'da Makedonya'da doğdu, öğretmeni ünlü filozof Aristoteles'ti.",
+        "Pers İmparatorluğu'nu yenerek Hindistan sınırına kadar ilerledi.",
+        "Mısır'da kendi adını taşıyan İskenderiye şehrini kurdu."
+      ],
+      opts:["Büyük İskender","Jül Sezar","Hannibal","Augustus"], a:0,
+      note:"Büyük İskender, Doğu ile Batı kültürünü kaynaştıran Helenistik Çağı başlattı."
+    },
+    {
+      clues:[
+        "12 Nisan 1961'de Vostok 1 uzay aracıyla fırlatıldı.",
+        "Dünya yörüngesinde 108 dakika süren tarihi bir uçuş yaptı.",
+        "İnsanlık tarihinde uzaya çıkan ilk insan oldu."
+      ],
+      opts:["Neil Armstrong","Yuri Gagarin","Buzz Aldrin","Alan Shepard"], a:1,
+      note:"Sovyet kozmonot Yuri Gagarin'in uçuşu Uzay Çağı'nın dönüm noktasıdır."
+    },
+    {
+      clues:[
+        "9. yüzyılda Bağdat'taki Bilgelik Evi'nde (Beytü'l-Hikme) çalıştı.",
+        "Eserlerinden biri modern matematikte 'cebir' kelimesine adını verdi.",
+        "Latinceye çevrilen adı 'algoritma' teriminin kaynağı oldu."
+      ],
+      opts:["İbn-i Sina","El-Harezmi","Biruni","Farabi"], a:1,
+      note:"Muhammed bin Musa el-Harezmi, cebirin ve algoritmaların babası kabul edilir."
+    },
+    {
+      clues:[
+        "Şanlıurfa yakınlarında yer alan tepelik bir arkeolojik alandır.",
+        "Mısır Piramitlerinden yaklaşık 7.000 yıl daha eskidir.",
+        "T biçimli dikilitaşlarıyla bilinen en eski anıtsal tapınaktır."
+      ],
+      opts:["Çatalhöyük","Göbeklitepe","Hattuşa","Troya"], a:1,
+      note:"Yaklaşık 11.500 yıllık Göbeklitepe, tarımdan önce bile anıtsal yapıların yapıldığını kanıtladı."
+    }
+  ];
+
+  function todayKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+  }
+  function getTodayRiddle() {
+    const d = new Date();
+    const dayNum = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+    return DAILY_RIDDLES[Math.abs(dayNum) % DAILY_RIDDLES.length];
+  }
+  let dailyCluesOpen = 1;
+  let dailyAnswered = false;
+
+  function updateDailyHomeCard() {
+    const done = state.dailyDone === todayKey();
+    $("daily-home-title").textContent = done ? "3 İpucu Tamamlandı ✓" : "3 İpucu Oyunu";
+    $("daily-home-sub").textContent = done ? "Yarın yeni bir dünya tarihi sorusu seni bekliyor." : "Ne kadar az ipucu, o kadar yüksek puan (+50 P).";
+  }
+
+  function renderDaily() {
+    const r = getTodayRiddle();
+    const ptsMap = [0, 50, 35, 20];
+    const done = state.dailyDone === todayKey();
+    dailyAnswered = done;
+    if (done) dailyCluesOpen = 3;
+
+    $("daily-pts-badge").textContent = done ? "Tamamlandı" : `+${ptsMap[dailyCluesOpen]} P`;
+    $("daily-clues").innerHTML = r.clues.map((c, i) =>
+      i < dailyCluesOpen
+        ? `<div class="clue-box"><b>İpucu ${i+1}:</b> ${c}</div>`
+        : `<div class="clue-box locked">İpucu ${i+1} kilitli — açmak için aşağıdaki butona dokun</div>`
+    ).join("");
+    $("btn-next-clue").style.display = (!done && dailyCluesOpen < 3) ? "block" : "none";
+    $("daily-opts").innerHTML = r.opts.map((o, i) =>
+      `<button class="opt-btn" data-di="${i}" ${done?"disabled":""}>${o}</button>`
+    ).join("");
+    $("daily-fact").style.display = done ? "block" : "none";
+    $("daily-fact").innerHTML = done ? `<b>Günün Notu:</b> ${r.note}` : "";
+    $("btn-daily-home").style.display = done ? "block" : "none";
+
+    if (done) {
+      $("daily-opts").querySelectorAll("button")[r.a].classList.add("correct");
+    } else {
+      $("daily-opts").querySelectorAll("button").forEach(b => {
+        b.onclick = () => {
+          const pick = Number(b.dataset.di);
+          dailyAnswered = true;
+          const btns = $("daily-opts").querySelectorAll("button");
+          btns.forEach(x => x.disabled = true);
+          btns[r.a].classList.add("correct");
+          if (pick === r.a) {
+            const gain = ptsMap[dailyCluesOpen];
+            state.pts += gain; state.correct++; state.streak++;
+            state.bestStreak = Math.max(state.bestStreak, state.streak);
+            toast(`Harika! +${gain} puan kazandın`);
+          } else {
+            b.classList.add("wrong");
+            state.streak = 0;
+            toast("Bu sefer olmadı, yarın tekrar dene!");
+          }
+          state.dailyDone = todayKey();
+          save(); updateHUD(); updateDailyHomeCard();
+          $("daily-pts-badge").textContent = "Tamamlandı";
+          $("btn-next-clue").style.display = "none";
+          $("daily-fact").style.display = "block";
+          $("daily-fact").innerHTML = `<b>Günün Notu:</b> ${r.note}`;
+          $("btn-daily-home").style.display = "block";
+        };
+      });
+    }
+  }
+  $("btn-next-clue").onclick = () => {
+    if (dailyCluesOpen < 3) { dailyCluesOpen++; renderDaily(); }
+  };
+  $("btn-daily-home").onclick = () => switchView("home");
+
+  // ---------- RANK & PNG CERTIFICATE ----------
+  function drawCertificateCanvas() {
+    const cv = $("cert-canvas");
+    const ctx = cv.getContext("2d");
+    const W = cv.width, H = cv.height;
+    const playerName = ($("cert-name").value.trim() || state.name || "Tarih Kaşifi").slice(0, 26);
+    const rank = getRank(state.pts);
+    const d = new Date();
+    const dateStr = `${String(d.getDate()).padStart(2,"0")}.${String(d.getMonth()+1).padStart(2,"0")}.${d.getFullYear()}`;
+
+    const grad = ctx.createLinearGradient(0, 0, W, H);
+    grad.addColorStop(0, "#fdf6e9");
+    grad.addColorStop(1, "#f2e1c2");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.strokeStyle = "#7F1D1D";
+    ctx.lineWidth = 18;
+    ctx.strokeRect(28, 28, W - 56, H - 56);
+    ctx.strokeStyle = "#B45309";
+    ctx.lineWidth = 5;
+    ctx.strokeRect(56, 56, W - 112, H - 112);
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#7F1D1D";
+    ctx.beginPath(); ctx.arc(W/2, 138, 42, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = "#fde68a";
+    ctx.font = "bold 46px Georgia, serif";
+    ctx.fillText("A", W/2, 155);
+
+    ctx.fillStyle = "#92400e";
+    ctx.font = "bold 24px sans-serif";
+    ctx.fillText("ASIR • DÜNYA TARİHİ BAŞARI SERTİFİKASI", W/2, 228);
+
+    ctx.fillStyle = "#2f221c";
+    ctx.font = "bold 60px Georgia, serif";
+    ctx.fillText(playerName, W/2, 330);
+
+    ctx.fillStyle = "#B45309";
+    ctx.fillRect(W/2 - 180, 355, 360, 4);
+
+    ctx.fillStyle = "#7F1D1D";
+    ctx.font = "bold 46px Georgia, serif";
+    ctx.fillText(rank, W/2, 430);
+
+    ctx.fillStyle = "#4b382f";
+    ctx.font = "600 28px sans-serif";
+    ctx.fillText(`${state.pts} Puan  •  ${state.correct} Doğru Cevap  •  En İyi Seri: ${state.bestStreak}`, W/2, 495);
+
+    ctx.fillStyle = "#786255";
+    ctx.font = "600 22px sans-serif";
+    ctx.fillText(`Düzenlenme Tarihi: ${dateStr}`, W/2, 595);
+    return cv;
+  }
+
+  function renderRank() {
+    updateHUD();
+    $("cert-name").value = state.name || "Araştırmacı";
+    const rows = [
+      { name:"Prof. Demir", pts:920 }, { name:"Selin T.", pts:560 },
+      { name:"Kaan Y.", pts:340 },     { name: state.name || "Sen", pts: state.pts, me: true }
+    ].sort((a,b) => b.pts - a.pts);
+    $("lg-list").innerHTML = rows.map((r,i) => `
+      <div class="lg-row ${r.me?"me":""}">
+        <span><b>${i+1}.</b> ${r.name}</span>
+        <span style="color:var(--gold);font-weight:900;">${r.pts} P</span>
+      </div>
+    `).join("");
+  }
+  $("cert-name").oninput = () => {
+    state.name = $("cert-name").value.trim() || "Araştırmacı";
+    save();
+  };
+  $("btn-png-cert").onclick = async () => {
+    const cv = drawCertificateCanvas();
+    cv.style.display = "block";
+    try {
+      const dataUrl = cv.toDataURL("image/png");
+      const a = document.createElement("a");
+      a.href = dataUrl;
+      a.download = "asir-sertifika.png";
+      a.click();
+      toast("Sertifika görseli hazırlandı!");
+    } catch (e) { toast("Görsel oluşturulamadı."); }
+  };
+  $("btn-share-cert").onclick = async () => {
+    const txt = `Asır Dünya Tarihi • ${state.name || "Araştırmacı"} • Rütbem: ${getRank(state.pts)} (${state.pts} Puan, ${state.correct} Doğru)!`;
+    try { await navigator.clipboard.writeText(txt); toast("Sertifika metni kopyalandı!"); } catch (e) { toast(txt); }
+  };
+
+  // ---------- NAV ----------
+  function switchView(name) {
+    stopTTS();
+    clearInterval(qTimer);
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    $("view-" + name).classList.add("active");
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.view === name));
+    if (name === "quiz") startQuiz(quizEra);
+    if (name === "tf") loadTF();
+    if (name === "tl") loadTimeline();
+    if (name === "daily") { dailyCluesOpen = 1; renderDaily(); }
+    if (name === "explore") renderExplore();
+    if (name === "rank") renderRank();
+    if (name === "home") updateDailyHomeCard();
+    updateHUD();
+  }
+  document.querySelectorAll(".tab-btn").forEach(b => b.onclick = () => switchView(b.dataset.view));
+  $("go-home").onclick = () => switchView("home");
+  $("start-quiz-hero").onclick = () => switchView("quiz");
+  $("go-daily").onclick = () => switchView("daily");
+  $("go-tf").onclick = () => switchView("tf");
+  $("go-tl").onclick = () => switchView("tl");
+  $("go-explore").onclick = () => switchView("explore");
+  updateDailyHomeCard();
+
+  // Dismiss Splash
+  const sp = $("splash");
+  const hideSp = () => { if (!sp.classList.contains("hide")) { sp.classList.add("hide"); setTimeout(() => sp.remove(), 420); } };
+  sp.onclick = hideSp;
+  setTimeout(hideSp, 1500);
+
+  updateHUD();
+})();
+</script>
+</body>
+</html>
